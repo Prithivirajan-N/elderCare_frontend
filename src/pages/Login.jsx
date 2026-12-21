@@ -2,30 +2,62 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
-  User,
   Mail,
   Lock,
-  Phone,
   Eye,
   EyeOff,
   ArrowRight
 } from "lucide-react";
 
 import { Logo } from "../components/Header";
+import API from "../services/api";
 
 export default function Login() {
   const [role, setRole] = useState("Senior Citizen");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const navigate = useNavigate();
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
+    setError("");
+    setLoading(true);
 
-    if (role === "Family / Caregiver") {
-      navigate("/caregiver");
-    } else {
-      navigate("/dashboard");
+    try {
+      const response = await API.post("/auth/login", {
+        email,
+        password
+      });
+
+      const { token, user } = response.data;
+
+      if (!token || !user) {
+        throw new Error("Invalid login response from server");
+      }
+
+      // Save authentication details
+      localStorage.setItem("token", token);
+      localStorage.setItem("user", JSON.stringify(user));
+
+      // Navigate based on backend user role
+      if (user.role === "caregiver") {
+        navigate("/caregiver");
+      } else {
+        navigate("/dashboard");
+      }
+
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+        err.message ||
+        "Login failed. Please try again."
+      );
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -66,6 +98,8 @@ export default function Login() {
               type="email"
               required
               placeholder="Email Address"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
             />
           </label>
 
@@ -75,6 +109,8 @@ export default function Login() {
               required
               type={showPassword ? "text" : "password"}
               placeholder="Password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
             />
 
             <button
@@ -86,6 +122,10 @@ export default function Login() {
             </button>
           </label>
 
+          {error && (
+            <p style={{ color: "red" }}>{error}</p>
+          )}
+
           <div className="remember">
             <label>
               <input type="checkbox" />
@@ -95,8 +135,13 @@ export default function Login() {
             <a href="#forgot">Forgot Password?</a>
           </div>
 
-          <button className="btn primary full">
-            Login <ArrowRight size={18} />
+          <button
+            type="submit"
+            className="btn primary full"
+            disabled={loading}
+          >
+            {loading ? "Logging in..." : "Login"}
+            {!loading && <ArrowRight size={18} />}
           </button>
 
           <div className="or">OR</div>

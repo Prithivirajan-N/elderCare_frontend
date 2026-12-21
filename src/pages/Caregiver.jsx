@@ -1,5 +1,8 @@
 
-import { Link, NavLink } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import { io } from "socket.io-client";
+
 import {
   Home,
   MapPin,
@@ -8,12 +11,81 @@ import {
   Phone,
   Heart,
   Activity,
-  ShieldCheck
+  ShieldCheck,
+  Siren
 } from "lucide-react";
 
 import Header from "../components/Header";
+import API from "../services/api";
+
+const SOCKET_URL = "https://eldercare-backend-bdiy.onrender.com";
 
 export default function Caregiver() {
+  const navigate = useNavigate();
+
+  const [user, setUser] = useState(
+    JSON.parse(localStorage.getItem("user") || "{}")
+  );
+
+  const [loading, setLoading] = useState(true);
+  const [liveAlert, setLiveAlert] = useState(null);
+
+  // Fetch caregiver profile
+  useEffect(() => {
+    const fetchProfile = async () => {
+      try {
+        const response = await API.get("/auth/me");
+
+        setUser(response.data.user);
+
+        localStorage.setItem(
+          "user",
+          JSON.stringify(response.data.user)
+        );
+      } catch (error) {
+        if (error.response?.status === 401) {
+          localStorage.removeItem("token");
+          localStorage.removeItem("user");
+          navigate("/login");
+        }
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProfile();
+  }, [navigate]);
+
+  // Socket.IO live SOS notification
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+
+    if (!token) return;
+
+    const socket = io(SOCKET_URL, {
+      auth: { token },
+      transports: ["websocket"]
+    });
+
+    socket.on("newNotification", (notification) => {
+      if (notification.type === "sos") {
+        setLiveAlert(notification);
+      }
+    });
+
+    socket.on("connect_error", (error) => {
+      console.error("Socket connection error:", error.message);
+    });
+
+    return () => {
+      socket.disconnect();
+    };
+  }, []);
+
+  function dismissAlert() {
+    setLiveAlert(null);
+  }
+
   return (
     <>
       <Header caregiver />
@@ -22,12 +94,36 @@ export default function Caregiver() {
         <div className="welcome">
           <div>
             <span className="eyebrow">CAREGIVER DASHBOARD</span>
-            <h1>Welcome Back! 👋</h1>
+            <h1>
+              Welcome Back{user.name ? `, ${user.name}` : ""}! 👋
+            </h1>
             <p>Monitor your loved one's safety.</p>
           </div>
 
           <span className="online-dot">● Online</span>
         </div>
+
+        {/* LIVE SOS ALERT */}
+        {liveAlert && (
+          <div className="list-card">
+            <Siren color="red" size={28} />
+
+            <div>
+              <b>{liveAlert.title || "Emergency SOS Alert"}</b>
+              <small>
+                {liveAlert.message || "Emergency help requested!"}
+              </small>
+            </div>
+
+            <button
+              type="button"
+              onClick={dismissAlert}
+              className="btn secondary"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
 
         <div className="small-grid">
           <div className="quick-card">
@@ -74,11 +170,16 @@ export default function Caregiver() {
             </div>
           </Link>
 
-          <a href="tel:+910000000000" className="quick-card">
+          <a
+            href={`tel:${user.phone || ""}`}
+            className="quick-card"
+          >
             <Phone />
             <div>
               <b>Call Senior</b>
-              <small>Contact Ramasamy Ayya</small>
+              <small>
+                {user.phone || "Contact family member"}
+              </small>
             </div>
           </a>
         </div>
@@ -94,9 +195,11 @@ export default function Caregiver() {
           <strong>Active</strong>
         </div>
 
-        <p className="success-message">
-          ✓ No emergency alerts currently.
-        </p>
+        {!liveAlert && (
+          <p className="success-message">
+            ✓ No new emergency alerts.
+          </p>
+        )}
       </main>
 
       <div className="bottom-nav">

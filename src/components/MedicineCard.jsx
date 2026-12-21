@@ -1,25 +1,18 @@
-
-import { useState } from "react";
-
+import { Trash2 } from "lucide-react";
 export default function MedicineCard({
+  id,
   name,
   date,
   time,
-  icon = "💊",
-  onTaken
+  status = "pending",
+  onTaken,
+  onDelete
 }) {
-  const [taken, setTaken] = useState(false);
-
-  function handleTaken() {
-    setTaken(true);
-    if (onTaken) {
-      onTaken(name);
-    }
-  }
+  const taken = status === "taken";
 
   return (
     <div className="list-card">
-      <span>{icon}</span>
+      <span>💊</span>
 
       <div>
         <b>{name}</b>
@@ -32,11 +25,18 @@ export default function MedicineCard({
         <button
           type="button"
           className="btn primary"
-          onClick={handleTaken}
+          onClick={() => onTaken(id)}
         >
-          Take
+          Mark Taken
         </button>
       )}
+
+      <button
+        type="button"
+        onClick={() => onDelete(id)}
+      >
+        <Trash2 size={16} />
+      </button>
     </div>
   );
 }

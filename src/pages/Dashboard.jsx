@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import {
   Home,
@@ -14,7 +14,7 @@ import {
 
 import Header from "../components/Header";
 import SOSButton from "../components/SOSButton";
-import MedicineCard from "../components/MedicineCard";
+import API from "../services/api";
 
 function DashboardLayout({ children }) {
   const items = [
@@ -43,14 +43,56 @@ function DashboardLayout({ children }) {
 
 export default function Dashboard() {
   const [checked, setChecked] = useState(false);
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const fetchUser = async () => {
+      try {
+        const token = localStorage.getItem("token");
+
+        if (!token) {
+          navigate("/login");
+          return;
+        }
+
+        const response = await API.get("/auth/me");
+
+        setUser(response.data.user);
+      } catch (err) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        setError("Session expired. Please login again.");
+        navigate("/login");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchUser();
+  }, [navigate]);
+
+  if (loading) {
+    return <p style={{ textAlign: "center", padding: "40px" }}>
+      Loading dashboard...
+    </p>;
+  }
+
+  if (!user) {
+    return <p style={{ textAlign: "center", padding: "40px" }}>
+      {error || "Unable to load user details"}
+    </p>;
+  }
 
   return (
     <DashboardLayout>
       <div className="welcome">
         <div>
           <span className="eyebrow">SENIOR DASHBOARD</span>
-          <h1>Vanakkam, Ramasamy Ayya! 👋</h1>
+          <h1>Vanakkam, {user.name}! 👋</h1>
           <p>Stay Safe & Healthy!</p>
         </div>
 
@@ -77,7 +119,7 @@ export default function Dashboard() {
           <Pill />
           <div>
             <b>Medicine Reminders</b>
-            <small>Next: Today, 7 PM</small>
+            <small>View your medicines</small>
           </div>
           <ChevronRight />
         </Link>
@@ -86,7 +128,7 @@ export default function Dashboard() {
           <CalendarDays />
           <div>
             <b>Hospital Appointment</b>
-            <small>Dec 20, 2026</small>
+            <small>View your appointments</small>
           </div>
           <ChevronRight />
         </Link>
@@ -95,9 +137,9 @@ export default function Dashboard() {
       <h2 className="section-title">Quick Actions</h2>
 
       <div className="small-grid">
-        <a className="quick-card" href="tel:+910000000000">
+        <a className="quick-card" href={`tel:${user.phone || ""}`}>
           <Phone />
-          <b>Call Daughter</b>
+          <b>Call Family</b>
         </a>
 
         <Link className="quick-card" to="/location">

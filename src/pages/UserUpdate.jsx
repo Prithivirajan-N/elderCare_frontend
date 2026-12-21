@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   User,
@@ -11,18 +11,52 @@ import {
 } from "lucide-react";
 
 import { Logo } from "../components/Header";
+import API from "../services/api";
 
 export default function UserUpdate() {
   const navigate = useNavigate();
 
   const [form, setForm] = useState({
-    name: "Ramasamy Ayya",
-    email: "ramasamy@example.com",
-    phone: "9876543210",
-    age: "70",
-    address: "Bhavani, Tamil Nadu",
-    role: "Senior Citizen"
+    name: "",
+    email: "",
+    phone: "",
+    age: "",
+    address: "",
+    role: "senior"
   });
+
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    fetchProfile();
+  }, []);
+
+  async function fetchProfile() {
+    try {
+      const response = await API.get("/auth/me");
+      const user = response.data.user;
+
+      setForm({
+        name: user.name || "",
+        email: user.email || "",
+        phone: user.phone || "",
+        age: user.age || "",
+        address: user.address || "",
+        role: user.role || "senior"
+      });
+    } catch (error) {
+      alert(error.response?.data?.message || "Unable to load profile");
+
+      if (error.response?.status === 401) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        navigate("/login");
+      }
+    } finally {
+      setLoading(false);
+    }
+  }
 
   function handleChange(e) {
     const { name, value } = e.target;
@@ -33,14 +67,48 @@ export default function UserUpdate() {
     }));
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
 
-    console.log("Updated User:", form);
+    try {
+      setSaving(true);
 
-    alert("User details updated successfully! (Demo)");
+      const response = await API.put("/users/profile", {
+        name: form.name,
+        phone: form.phone,
+        age: form.age ? Number(form.age) : undefined,
+        address: form.address
+      });
 
-    navigate("/dashboard");
+      if (response.data.user) {
+        localStorage.setItem(
+          "user",
+          JSON.stringify(response.data.user)
+        );
+      }
+
+      alert("Profile updated successfully!");
+      navigate("/profile");
+
+    } catch (error) {
+      if (error.response?.status === 401) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        navigate("/login");
+        return;
+      }
+
+      alert(
+        error.response?.data?.message ||
+        "Profile update failed"
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (loading) {
+    return <div className="auth-page">Loading profile...</div>;
   }
 
   return (
@@ -59,7 +127,7 @@ export default function UserUpdate() {
           <Logo />
 
           <h2>Update User Details</h2>
-          <p>Edit the user's information below.</p>
+          <p>Edit your information below.</p>
 
           <label>
             <User size={18} />
@@ -78,9 +146,8 @@ export default function UserUpdate() {
               type="email"
               name="email"
               value={form.email}
-              onChange={handleChange}
               placeholder="Email Address"
-              required
+              readOnly
             />
           </label>
 
@@ -105,7 +172,6 @@ export default function UserUpdate() {
               onChange={handleChange}
               placeholder="Age"
               min="1"
-              required
             />
           </label>
 
@@ -116,30 +182,32 @@ export default function UserUpdate() {
               value={form.address}
               onChange={handleChange}
               placeholder="Address"
-              required
             />
           </label>
 
           <label>
             <User size={18} />
-            <select
-              name="role"
-              value={form.role}
-              onChange={handleChange}
-            >
-              <option value="Senior Citizen">Senior Citizen</option>
-              <option value="Family / Caregiver">
-                Family / Caregiver
-              </option>
-            </select>
+            <input
+              value={
+                form.role === "caregiver"
+                  ? "Family / Caregiver"
+                  : "Senior Citizen"
+              }
+              readOnly
+            />
           </label>
 
-          <button type="submit" className="btn primary full">
-            <Save size={18} /> Update User
+          <button
+            type="submit"
+            className="btn primary full"
+            disabled={saving}
+          >
+            <Save size={18} />
+            {saving ? "Updating..." : "Update User"}
           </button>
 
-          <Link to="/dashboard" className="auth-bottom">
-            <ArrowLeft size={16} /> Back to Dashboard
+          <Link to="/profile" className="auth-bottom">
+            <ArrowLeft size={16} /> Back to Profile
           </Link>
         </form>
       </div>

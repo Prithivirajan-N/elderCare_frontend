@@ -7,10 +7,12 @@ import {
   Phone,
   MapPin,
   ArrowLeft,
-  Save
+  Save,
+  Lock
 } from "lucide-react";
 
 import { Logo } from "../components/Header";
+import API from "../services/api";
 
 export default function UserCreate() {
   const navigate = useNavigate();
@@ -21,8 +23,11 @@ export default function UserCreate() {
     phone: "",
     age: "",
     address: "",
-    role: "Senior Citizen"
+    password: "",
+    role: "senior"
   });
+
+  const [loading, setLoading] = useState(false);
 
   function handleChange(e) {
     const { name, value } = e.target;
@@ -33,14 +38,34 @@ export default function UserCreate() {
     }));
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
 
-    console.log("New User:", form);
+    try {
+      setLoading(true);
 
-    alert("User created successfully! (Demo)");
+      const response = await API.post("/auth/register", {
+        name: form.name,
+        email: form.email,
+        phone: form.phone,
+        password: form.password,
+        age: form.age ? Number(form.age) : undefined,
+        address: form.address,
+        role: form.role
+      });
 
-    navigate("/dashboard");
+      alert(response.data.message || "User created successfully!");
+
+      navigate("/dashboard");
+
+    } catch (error) {
+      alert(
+        error.response?.data?.message ||
+        "User creation failed"
+      );
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -97,6 +122,19 @@ export default function UserCreate() {
           </label>
 
           <label>
+            <Lock size={18} />
+            <input
+              type="password"
+              name="password"
+              value={form.password}
+              onChange={handleChange}
+              placeholder="Password"
+              minLength={6}
+              required
+            />
+          </label>
+
+          <label>
             <User size={18} />
             <input
               type="number"
@@ -105,7 +143,6 @@ export default function UserCreate() {
               onChange={handleChange}
               placeholder="Age"
               min="1"
-              required
             />
           </label>
 
@@ -116,7 +153,6 @@ export default function UserCreate() {
               value={form.address}
               onChange={handleChange}
               placeholder="Address"
-              required
             />
           </label>
 
@@ -127,15 +163,20 @@ export default function UserCreate() {
               value={form.role}
               onChange={handleChange}
             >
-              <option value="Senior Citizen">Senior Citizen</option>
-              <option value="Family / Caregiver">
+              <option value="senior">Senior Citizen</option>
+              <option value="caregiver">
                 Family / Caregiver
               </option>
             </select>
           </label>
 
-          <button type="submit" className="btn primary full">
-            <Save size={18} /> Create User
+          <button
+            type="submit"
+            className="btn primary full"
+            disabled={loading}
+          >
+            <Save size={18} />
+            {loading ? "Creating..." : "Create User"}
           </button>
 
           <Link to="/dashboard" className="auth-bottom">

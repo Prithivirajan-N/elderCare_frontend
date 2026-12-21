@@ -1,5 +1,6 @@
 
-import { Link } from "react-router-dom";
+import { useEffect } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import {
   Heart,
   CalendarDays,
@@ -11,6 +12,21 @@ import {
 import Header, { Logo } from "../components/Header";
 
 export default function Home() {
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    const user = JSON.parse(localStorage.getItem("user") || "null");
+
+    if (token && user) {
+      if (user.role === "caregiver") {
+        navigate("/caregiver", { replace: true });
+      } else {
+        navigate("/dashboard", { replace: true });
+      }
+    }
+  }, [navigate]);
+
   return (
     <>
       <Header />

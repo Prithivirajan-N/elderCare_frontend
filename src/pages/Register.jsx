@@ -12,19 +12,58 @@ import {
 } from "lucide-react";
 
 import { Logo } from "../components/Header";
+import API from "../services/api";
 
 export default function Register() {
   const [role, setRole] = useState("Senior Citizen");
   const [showPassword, setShowPassword] = useState(false);
 
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
   const navigate = useNavigate();
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
+    setError("");
 
-    alert("Registration demo successful!");
+    if (password !== confirmPassword) {
+      setError("Passwords do not match");
+      return;
+    }
 
-    navigate("/login");
+    setLoading(true);
+
+    try {
+      const response = await API.post("/auth/register", {
+        name,
+        email,
+        phone,
+        password,
+        role:
+          role === "Family / Caregiver"
+            ? "caregiver"
+            : "senior"
+      });
+
+      alert(response.data.message || "Registration successful!");
+
+      navigate("/login");
+
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+        "Registration failed. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -60,7 +99,12 @@ export default function Register() {
 
           <label>
             <User size={18} />
-            <input required placeholder="Full Name" />
+            <input
+              required
+              placeholder="Full Name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
           </label>
 
           <label>
@@ -69,6 +113,8 @@ export default function Register() {
               type="email"
               required
               placeholder="Email Address"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
             />
           </label>
 
@@ -78,6 +124,8 @@ export default function Register() {
               type="tel"
               required
               placeholder="Mobile Number"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
             />
           </label>
 
@@ -87,6 +135,8 @@ export default function Register() {
               required
               type={showPassword ? "text" : "password"}
               placeholder="Password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
             />
 
             <button
@@ -104,16 +154,27 @@ export default function Register() {
               required
               type="password"
               placeholder="Confirm Password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
             />
           </label>
+
+          {error && (
+            <p style={{ color: "red" }}>{error}</p>
+          )}
 
           <label className="terms">
             <input type="checkbox" required />
             I agree to Terms & Privacy Policy
           </label>
 
-          <button className="btn primary full">
-            Register <ArrowRight size={18} />
+          <button
+            type="submit"
+            className="btn primary full"
+            disabled={loading}
+          >
+            {loading ? "Registering..." : "Register"}
+            {!loading && <ArrowRight size={18} />}
           </button>
 
           <p className="auth-bottom">
