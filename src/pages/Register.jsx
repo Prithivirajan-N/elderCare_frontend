@@ -8,7 +8,8 @@ import {
   Phone,
   Eye,
   EyeOff,
-  ArrowRight
+  ArrowRight,
+  Users
 } from "lucide-react";
 
 import { Logo } from "../components/Header";
@@ -24,6 +25,13 @@ export default function Register() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
+  // Caregiver details
+  const [caregiverName, setCaregiverName] = useState("");
+  const [caregiverEmail, setCaregiverEmail] = useState("");
+  const [caregiverPhone, setCaregiverPhone] = useState("");
+  const [caregiverRelationship, setCaregiverRelationship] =
+    useState("Son");
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -38,6 +46,16 @@ export default function Register() {
       return;
     }
 
+    if (
+      role === "Senior Citizen" &&
+      (!caregiverName ||
+        !caregiverEmail ||
+        !caregiverPhone)
+    ) {
+      setError("Please enter all caregiver details");
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -46,13 +64,23 @@ export default function Register() {
         email,
         phone,
         password,
+
         role:
           role === "Family / Caregiver"
             ? "caregiver"
-            : "senior"
+            : "senior",
+
+        ...(role === "Senior Citizen" && {
+          caregiverName,
+          caregiverEmail,
+          caregiverPhone,
+          caregiverRelationship
+        })
       });
 
-      alert(response.data.message || "Registration successful!");
+      alert(
+        response.data.message || "Registration successful!"
+      );
 
       navigate("/login");
 
@@ -158,6 +186,74 @@ export default function Register() {
               onChange={(e) => setConfirmPassword(e.target.value)}
             />
           </label>
+
+          {/* Caregiver details - Senior only */}
+          {role === "Senior Citizen" && (
+            <div className="caregiver-registration">
+              <h3>
+                <Users size={19} />
+                Caregiver Details
+              </h3>
+
+              <p>
+                Enter your family member details to connect
+                their account.
+              </p>
+
+              <label>
+                <User size={18} />
+                <input
+                  required
+                  placeholder="Caregiver Name"
+                  value={caregiverName}
+                  onChange={(e) =>
+                    setCaregiverName(e.target.value)
+                  }
+                />
+              </label>
+
+              <label>
+                <Mail size={18} />
+                <input
+                  required
+                  type="email"
+                  placeholder="Caregiver Email Address"
+                  value={caregiverEmail}
+                  onChange={(e) =>
+                    setCaregiverEmail(e.target.value)
+                  }
+                />
+              </label>
+
+              <label>
+                <Phone size={18} />
+                <input
+                  required
+                  type="tel"
+                  placeholder="Caregiver Phone Number"
+                  value={caregiverPhone}
+                  onChange={(e) =>
+                    setCaregiverPhone(e.target.value)
+                  }
+                />
+              </label>
+
+              <label>
+                <Users size={18} />
+                <select
+                  value={caregiverRelationship}
+                  onChange={(e) =>
+                    setCaregiverRelationship(e.target.value)
+                  }
+                  required
+                >
+                  <option value="Son">Son</option>
+                  <option value="Daughter">Daughter</option>
+                  <option value="Relative">Relative</option>
+                </select>
+              </label>
+            </div>
+          )}
 
           {error && (
             <p style={{ color: "red" }}>{error}</p>
